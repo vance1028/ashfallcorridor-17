@@ -86,7 +86,7 @@ func (c *VolcanicControl) ReserveLane(tenantID, lane string, limit int) error {
 	if tenantID == "" || lane == "" {
 		return fmt.Errorf("airspace lane scope is missing: %w", airspace.ErrInvalid)
 	}
-	return c.capacity.Reserve(tenantID+"\x00"+lane, limit, false)
+	return c.capacity.Reserve(tenantID+"\x00"+lane, limit)
 }
 
 func (c *VolcanicControl) LaneUsage(tenantID, lane string) int {

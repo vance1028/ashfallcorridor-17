@@ -3,7 +3,6 @@ package airspace
 import (
 	"context"
 	"fmt"
-	"runtime"
 	"sync"
 	"time"
 )
@@ -65,31 +64,18 @@ func (l *Lease) Release(owner string) bool {
 }
 
 type Capacity struct {
-	mu       sync.Mutex
-	used     map[string]int
-	arrivals int
-	gate     chan struct{}
+	mu   sync.Mutex
+	used map[string]int
 }
 
 func NewCapacity() *Capacity {
-	return &Capacity{used: make(map[string]int), gate: make(chan struct{})}
+	return &Capacity{used: make(map[string]int)}
 }
 
-func (c *Capacity) Reserve(key string, limit int, synchronized bool) error {
-	if !synchronized {
-		c.mu.Lock()
-		current := c.used[key]
-		c.arrivals++
-		if c.arrivals == 2 {
-			close(c.gate)
-		}
-		gate := c.gate
-		c.mu.Unlock()
-		<-gate
-		runtime.Gosched()
-		c.used[key] = current + 1
-		return nil
-	}
+// Reserve checks the capacity limit and consumes one unit in a single
+// locked critical section, so concurrent callers can never both observe the
+// same free slot and oversubscribe the airspace.
+func (c *Capacity) Reserve(key string, limit int) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if key == "" || limit <= 0 {
